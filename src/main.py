@@ -23,11 +23,12 @@ import jwt
 # ==========================================
 # CONFIGURACIÓN Y CONSTANTES CRIPTOGRÁFICAS
 # ==========================================
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_urlsafe(48)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 RESET_TOKEN_EXPIRE_MINUTES = 15
-DB_FILE = os.environ.get("DB_FILE", "tasks.db")
+DB_FILE = os.environ.get("DB_FILE", os.path.join(BASE_DIR, "tasks.db"))
 TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
 
 # ==========================================
@@ -36,7 +37,7 @@ TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
 audit_logger = logging.getLogger("audit")
 audit_logger.setLevel(logging.INFO)
 
-_file_handler = logging.FileHandler("audit.log", encoding="utf-8")
+_file_handler = logging.FileHandler(os.path.join(BASE_DIR, "audit.log"), encoding="utf-8")
 _file_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
 
 _stream_handler = logging.StreamHandler()
@@ -385,7 +386,7 @@ def get_current_user(
 # ==========================================
 @app.get("/", include_in_schema=False)
 def serve_frontend():
-    return FileResponse("index.html")
+    return FileResponse(os.path.join(BASE_DIR, "index.html"))
 
 # ==========================================
 # ENDPOINTS: AUTENTICACIÓN RESISTENTE A ATAQUES

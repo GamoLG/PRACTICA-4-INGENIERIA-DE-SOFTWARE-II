@@ -1,9 +1,12 @@
 import os
+import sys
 import datetime
 import pytest
 import jwt
 from fastapi.testclient import TestClient
-from main import app, DB_FILE, init_db, reset_security_state, SECRET_KEY, ALGORITHM
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from src.main import app, DB_FILE, init_db, reset_security_state, SECRET_KEY, ALGORITHM
 
 client = TestClient(app)
 
@@ -23,6 +26,7 @@ def reset_security():
     yield
     reset_security_state()
 
+@pytest.mark.login
 def test_01_registro_y_login_seguro():
     # Registro usuario A (estudiante)
     r_reg = client.post("/auth/register", json={
@@ -190,6 +194,7 @@ def test_06_ciclo_crud_completo_con_endpoint_id():
 # ========================================================
 # PRUEBAS GUÍA 4 - EJERCICIO 1.2: AUTENTICACIÓN RESISTENTE
 # ========================================================
+@pytest.mark.login
 def test_07_fuerza_bruta_bloqueo_progresivo():
     """Simula ataque de fuerza bruta; verifica bloqueo temporal 429."""
     username = "estudiante_a"
@@ -204,9 +209,17 @@ def test_07_fuerza_bruta_bloqueo_progresivo():
     assert r_blocked.status_code == 429
     assert "bloqueo" in r_blocked.json()["detail"].lower()
 
+@pytest.mark.login
 def test_08_restablecimiento_contrasena_un_solo_uso():
     """Solicita token, restablece contraseña y verifica que el token no se pueda reutilizar."""
     username = "estudiante_b"
+
+    # Asegura que el usuario exista si se ejecuta solo el marcador -m login
+    client.post("/auth/register", json={
+        "username": username,
+        "password": "Password456!",
+        "role": "estudiante"
+    })
 
     # 1. Solicitar restablecimiento
     r_forgot = client.post("/auth/forgot-password", json={"username": username})
@@ -234,6 +247,7 @@ def test_08_restablecimiento_contrasena_un_solo_uso():
     r_login = client.post("/auth/login", json={"username": username, "password": new_pass})
     assert r_login.status_code == 200
 
+@pytest.mark.login
 def test_09_revocacion_sesion_al_cambiar_contrasena():
     """Un token JWT emitido antes de un cambio de contraseña queda revocado (401)."""
     username = "estudiante_b"
@@ -262,6 +276,7 @@ def test_09_revocacion_sesion_al_cambiar_contrasena():
     assert r_revoked.status_code == 401
     assert "revocada" in r_revoked.json()["detail"].lower()
 
+@pytest.mark.login
 def test_10_sesion_expirada():
     """Un token JWT con fecha de expiración vencida retorna 401 Unauthorized."""
     # Generar token JWT con exp en el pasado (-10 segundos)

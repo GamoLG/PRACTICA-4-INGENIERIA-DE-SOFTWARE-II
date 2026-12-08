@@ -133,7 +133,7 @@ sequenceDiagram
 
 ## 4. Actividad 3 — App Vulnerable (SAST)
 
-Archivo `app_vulnerable.py`: aplicación Flask con vulnerabilidades intencionales para análisis estático (Pylint / Bandit):
+Archivo `apps/app_vulnerable.py`: aplicación Flask con vulnerabilidades intencionales para análisis estático (Pylint / Bandit):
 
 | Vulnerabilidad | CWE | Severidad | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -146,7 +146,7 @@ Archivo `app_vulnerable.py`: aplicación Flask con vulnerabilidades intencionale
 
 ## 5. Actividad 4 — App Segura (Refactorización)
 
-Archivo `app_segura.py`: versión corregida con los siguientes controles:
+Archivo `apps/app_segura.py`: versión corregida con los siguientes controles:
 
 - **SQL Injection →** Consultas parametrizadas con marcadores `?`
 - **IDOR →** Validación de ownership en servidor, retorna HTTP 403 Forbidden
@@ -163,7 +163,7 @@ Archivo `app_segura.py`: versión corregida con los siguientes controles:
 Suite de **19 pruebas automatizadas** desarrolladas con `pytest` y `TestClient`:
 
 ```bash
-python -m pytest test_security.py -v
+python -m pytest tests/test_security.py -v
 ```
 
 | Prueba | Objetivo Verificado |
@@ -199,16 +199,19 @@ python -m pytest test_security.py -v
 pip install -r requirements.txt
 
 # 2. Iniciar servidor local
-python -m uvicorn main:app --reload --port 8000
+python -m uvicorn src.main:app --reload --port 8000
 
 # 3. Correr las 19 pruebas automatizadas
-python -m pytest test_security.py -v
+python -m pytest tests/test_security.py -v
+
+# 3b. Correr únicamente pruebas de login y generar reporte HTML
+python -m pytest tests/test_security.py -m login -v --html=reportes/reporte_login.html --self-contained-html
 
 # 4. Análisis SAST de la app vulnerable
 pip install pylint bandit
-pylint app_vulnerable.py
-bandit app_vulnerable.py
-bandit app_segura.py
+pylint apps/app_vulnerable.py
+bandit apps/app_vulnerable.py
+bandit apps/app_segura.py
 ```
 
 * **Frontend Web:** `http://127.0.0.1:8000`
